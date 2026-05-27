@@ -373,11 +373,55 @@ canvas#radarChart{max-width:280px}
 
 /* ══ PRINT ══ */
 @media print{
-  .sidebar,.topbar,.nav-row,.btn{display:none!important}
-  .main{margin-left:0}
-  .content{padding:20px}
-  .step-card{display:block!important}
-  body{background:#fff}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .sidebar,.topbar,.nav-row,.btn-ghost,.btn-outline,.btn-gold,.btn-primary,
+  .os-tabs,.modal-overlay,#pdfModal{display:none!important}
+  .main{margin-left:0!important}
+  .content{padding:10px 20px!important}
+  body{background:#fff!important}
+  /* Mostrar APENAS o step-6 (resultado) na impressão */
+  .step-card{display:none!important}
+  .step-card#step-6{display:block!important}
+  /* Resultado hero com cor de fundo */
+  .result-hero{
+    background:linear-gradient(135deg,#2a5c15 0%,#1e4a0e 100%)!important;
+    -webkit-print-color-adjust:exact!important;
+    color:#fff!important;
+    border-radius:10px!important;
+    padding:20px!important;
+    margin-bottom:16px!important;
+  }
+  .result-hero h3,.result-hero .rh-cargo,.rh-meta-item .label{color:#fff!important}
+  .rh-meta-item{background:rgba(255,255,255,0.15)!important;border-radius:6px!important;padding:8px 12px!important}
+  .rh-meta-item .value{color:#fff!important;font-size:12px!important}
+  /* Scores */
+  .scores-section{border:1px solid #e2e2da!important;border-radius:8px!important;padding:16px!important;margin-bottom:12px!important;page-break-inside:avoid}
+  .score-track{background:#f0f0ec!important;height:8px!important;border-radius:99px!important;overflow:hidden!important}
+  .score-fill{height:8px!important;border-radius:99px!important;-webkit-print-color-adjust:exact!important}
+  .fill-excelente{background:#3a7d1e!important}
+  .fill-bom{background:#52a843!important}
+  .fill-regular{background:#c8922a!important}
+  .fill-insatisfatorio{background:#c0392b!important}
+  /* Points */
+  .points-box.forte{background:#eef6e8!important;border:1px solid #c5e8b0!important;border-radius:8px!important;padding:14px!important;-webkit-print-color-adjust:exact!important}
+  .points-box.dev{background:#fdf4e7!important;border:1px solid #f0d9a8!important;border-radius:8px!important;padding:14px!important;-webkit-print-color-adjust:exact!important}
+  .final-box{background:#f4f4f2!important;border-radius:8px!important;padding:14px!important;margin-bottom:16px!important;-webkit-print-color-adjust:exact!important}
+  /* Badge */
+  .result-badge{border:2px solid rgba(255,255,255,0.5)!important;padding:4px 14px!important;border-radius:99px!important;font-size:10px!important;font-weight:700!important}
+  .badge-aprovado{background:rgba(255,255,255,0.2)!important;color:#fff!important}
+  .badge-restricao{background:rgba(200,146,42,0.4)!important;color:#ffd98a!important}
+  .badge-reprovado{background:rgba(192,57,43,0.4)!important;color:#ffb3ac!important}
+  /* Grid lado a lado */
+  #step-6 > .card-header{margin-bottom:16px}
+  div[style*="grid-template-columns:1fr 280px"]{display:grid!important;grid-template-columns:1fr 220px!important;gap:12px!important}
+  .points-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important}
+  /* Radar SVG */
+  #radarChart{width:200px!important;height:200px!important}
+  #radarChart svg{width:200px!important;height:200px!important}
+  /* Evitar quebras ruins */
+  .result-hero,.scores-section,.points-box,.final-box{page-break-inside:avoid!important}
+  /* Rodapé de impressão */
+  @page{margin:15mm 12mm;size:A4 portrait}
 }
 
 /* ══ RESPONSIVE ══ */
@@ -896,6 +940,8 @@ function buildResult() {
   document.getElementById('r-final').textContent =
     document.getElementById('comentario_final').value || '—';
 
+  // Salvar ratings globalmente para impressão
+  window._ratings = {...data};
   showStep(6);
 }
 
@@ -911,7 +957,18 @@ function reset() {
 
 function showPrintGuide() { document.getElementById('pdfModal').classList.add('open'); }
 function closeModal()     { document.getElementById('pdfModal').classList.remove('open'); }
-function doPrint()        { closeModal(); setTimeout(() => window.print(), 300); }
+function doPrint() {
+  closeModal();
+  // Garante que o radar SVG está desenhado antes de imprimir
+  const vals = [
+    window._ratings ? ({"Excelente":100,"Bom":75,"Regular":50,"Insatisfatório":25}[window._ratings.tecnico]||0) : 0,
+    window._ratings ? ({"Excelente":100,"Bom":75,"Regular":50,"Insatisfatório":25}[window._ratings.comportamento]||0) : 0,
+    window._ratings ? ({"Excelente":100,"Bom":75,"Regular":50,"Insatisfatório":25}[window._ratings.entregas]||0) : 0,
+    window._ratings ? ({"Excelente":100,"Bom":75,"Regular":50,"Insatisfatório":25}[window._ratings.equipe]||0) : 0,
+  ];
+  if(vals.some(v=>v>0)) drawRadar(vals);
+  setTimeout(() => window.print(), 400);
+}
 function switchOS(os) {
   document.querySelectorAll('.os-tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.os-content').forEach(c => c.classList.remove('active'));
